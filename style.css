@@ -51,3 +51,11 @@ button:disabled{opacity:.65;cursor:wait}
  body.printing-report .analysis-table tr{break-inside:avoid}
  body.printing-report .analysis-footnote{font-size:8pt}
 }
+
+/* Controles explícitos para consultar un período mensual */
+.analysis-actions select{min-width:125px;min-height:42px;padding:8px 11px;border:1px solid #ccd5d8;border-radius:9px;background:#fff;color:#24343a;font:inherit;text-transform:capitalize}
+.analysis-actions label{min-width:110px}
+@media(max-width:760px){
+ .analysis-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .analysis-actions button{width:100%}
+}
