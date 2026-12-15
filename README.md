@@ -1,27 +1,21 @@
-# Recuperación — parche 1.1.1
+# Recuperación — parche 1.1.0
 
-## Despliegue (importante)
-Este ZIP ya contiene el proyecto en la raíz. Extrae **el contenido** directamente en la raíz del repositorio/proyecto de hosting; `package.json` e `index.html` deben quedar al mismo nivel. No configures `recuperacion-patch/` como subcarpeta raíz.
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Install command: `npm install`
-
-Incluye `vite.config.ts` con `base: './'` para que los recursos funcionen también cuando la aplicación se publica bajo una ruta de proyecto (por ejemplo GitHub Pages).
+## Cambios
+- Login privado con Supabase Auth (correo y contraseña); no hay registro público.
+- Sesión persistente y cierre de sesión.
+- Configuración de conexión mediante variables de entorno de despliegue; no se guardan secretos en el navegador.
+- Ficha diaria con escala de ánimo 1–5 y notas.
+- Al guardar correctamente, se hace upsert por usuario y fecha, se desmonta la ficha y se abre automáticamente la carta de ánimo mensual.
+- Carta mensual con gráfico diario, promedio, días registrados y detalle de notas.
 
 ## Configuración
-1. Ejecuta `supabase.sql` en Supabase SQL Editor.
-2. En el hosting configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de entorno y vuelve a desplegar.
-3. En Supabase → Authentication → Users, crea el usuario autorizado. No existe registro público.
-4. Ejecuta `npm install`, `npm run build` y publica el contenido de `dist`.
+1. En Supabase, ejecuta `supabase.sql` en SQL Editor.
+2. En Authentication → Users, crea/invita el usuario autorizado. El sistema no ofrece creación pública de cuentas.
+3. En el proveedor de despliegue (por ejemplo Vercel), configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` y vuelve a desplegar. Para desarrollo local, copia `.env.example` a `.env` y completa los valores.
+4. Ejecuta `npm install`, `npm run build` y despliega el contenido de `dist` según tu hosting.
 
 ## Seguridad
-La URL de Supabase y la clave anon/publishable son configuración pública del cliente. La protección se aplica mediante Supabase Auth y RLS. Nunca incluyas `service_role`, contraseñas de base de datos ni secretos privados en variables `VITE_*`.
+La URL de Supabase y la clave anon/publishable son configuración pública del cliente; la protección real se aplica mediante Supabase Auth y RLS. No introduzcas `service_role`, contraseñas de base de datos ni secretos privados en variables `VITE_*`, porque Vite las incorpora al bundle del navegador. Los accesos se restringen a usuarios autenticados y cada usuario solo puede leer y modificar sus propios registros.
 
-## Funcionalidad
-- Login privado con Supabase Auth.
-- Sesión persistente y cierre de sesión.
-- Ficha diaria con ánimo 1–5 y notas.
-- Guardado/actualización por usuario y fecha.
-- Tras guardar correctamente, carga los registros y abre la carta de ánimo mensual.
-- Carta mensual con gráfico, promedio, días registrados e historial.
+## Nota de compatibilidad
+El parche utiliza la tabla `public.recovery_logs` y añade `mood` y `updated_at` si faltan. La restricción única `(user_id, log_date)` permite guardar o actualizar una sola ficha diaria por usuario. Si tu tabla actual contiene duplicados para una misma fecha/usuario, elimina o consolida esos duplicados antes de crear el índice único.
