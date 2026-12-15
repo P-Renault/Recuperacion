@@ -3,7 +3,11 @@ const K="recuperacion-v5:",D=()=>new Date().toLocaleDateString("en-CA"),R=(k,d)=
 // ==================== SUPABASE v5.4 ====================
 const SBKEY=K+"supabaseConfig";
 let sb=null, sbUser=null, cloudBusy=false;
-function getSBConfig(){try{return JSON.parse(localStorage.getItem(SBKEY)||"null")}catch{return null}}
+function getSBConfig(){
+ const automatic=window.SUPABASE_CONFIG;
+ if(automatic?.url&&automatic?.anonKey)return {url:automatic.url,key:automatic.anonKey};
+ try{return JSON.parse(localStorage.getItem(SBKEY)||"null")}catch{return null}
+}
 function setSBConfig(c){localStorage.setItem(SBKEY,JSON.stringify(c))}
 function initSB(){const c=getSBConfig(); if(c?.url&&c?.key&&window.supabase?.createClient){try{sb=window.supabase.createClient(c.url,c.key)}catch(e){sb=null}}}
 async function refreshSBUser(){if(!sb)return null; const {data}=await sb.auth.getUser(); sbUser=data?.user||null; return sbUser}
@@ -38,8 +42,8 @@ meds=R("meds",oldMeds||[]),medLogs=R("medLogs",[]),habits=R("habits",[{id:crypto
 {id:crypto.randomUUID(),t:"5. Emergencia inmediata",c:"Si existe peligro inmediato, no quedarse solo y contactar al servicio de emergencias de la localidad."}]);
 let reminder=localStorage.getItem(K+"reminder")||"21:00";routine=routine.map(r=>({id:r.id,start:r.start||r.time||"08:00",end:r.end||r.time||"09:00",title:r.title||"",notes:r.notes||""}));
 const mood=d=>moods.find(x=>x.date===d)||{date:d}, done=m=>["sleep","exercise","racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","notes"].some(k=>m[k]);
-function nav(){return `<nav>${["home:Resumen de hoy","mood:Carta del ánimo","habits:Hábitos","routine:Horario","commitments:Compromisos","risk:Pensamientos y riesgos","emergency:Kit de emergencia","analysis:Análisis mensual","account:Cuenta / Supabase"].map(x=>{let[a,b]=x.split(":");return `<button class="${tab==a?"active":""}" data-tab="${a}">${b}</button>`}).join("")}</nav>`}
-function shell(c){let m=mood(D());document.getElementById("app").innerHTML=`<header class="top"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>Mi día</h1></div><button class="primary" data-tab="mood">Completar mi ficha del ánimo</button></header><section class="hero"><div><span>● ${done(m)?"REGISTRADO":"PENDIENTE"}</span><h2>Un día a la vez.</h2><p>${new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div><div class="score">${hlogs.filter(x=>x.date===D()&&x.done).length}<small>hábitos hechos</small></div></section>${nav()}<main>${c}</main>`;document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});bind()}
+function nav(){return `<nav>${["home:Resumen de hoy","mood:Carta del ánimo","habits:Hábitos","routine:Horario","commitments:Compromisos","risk:Pensamientos y riesgos","emergency:Kit de emergencia","analysis:Carta de ánimo mensual"].map(x=>{let[a,b]=x.split(":");return `<button class="${tab==a?"active":""}" data-tab="${a}">${b}</button>`}).join("")}</nav>`}
+function shell(c){let m=mood(D());document.getElementById("app").innerHTML=`<header class="top"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>Mi día</h1></div><div class="actions"><button class="primary" data-tab="mood">Completar mi ficha del ánimo</button><button data-act="logoutSB">Cerrar sesión</button></div></header><section class="hero"><div><span>● ${done(m)?"REGISTRADO":"PENDIENTE"}</span><h2>Un día a la vez.</h2><p>${new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div><div class="score">${hlogs.filter(x=>x.date===D()&&x.done).length}<small>hábitos hechos</small></div></section>${nav()}<main>${c}</main>`;document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});bind()}
 function choices(n,v,a=["Sin registro","Leve","Moderado","Marcado","Severo"]){
 return `<div class="choices" data-choice-group="${E(n)}">${a.map(x=>`<button type="button" class="choice ${v===x?"selected":""}" data-choice="${E(n)}" data-value="${E(x)}">${E(x)}</button>`).join("")}<input type="hidden" name="${E(n)}" value="${E(v||"")}"></div>`;
 }
@@ -58,10 +62,82 @@ function addHabit(id){let h=habits.find(x=>x.id==id)||{};modal(`<h2>${id?"Editar
 function addCommit(id){let c=commit.find(x=>x.id==id)||{date:D(),time:"",title:"",category:"Personal",location:"",notes:"",done:false};modal(`<h2>${id?"Editar":"Nuevo"} compromiso</h2><label>Fecha<input id="cd" type="date" value="${E(c.date)}"></label><label>Hora<input id="ct" type="time" value="${E(c.time)}"></label><label>Compromiso<input id="cn" value="${E(c.title)}"></label><label>Categoría<input id="cc" value="${E(c.category)}"></label><label>Lugar<input id="cl" value="${E(c.location)}"></label><label>Notas<input id="co" value="${E(c.notes)}"></label><div class="actions"><button class="primary" id="ok">Guardar</button><button onclick="close()">Cancelar</button></div>`);document.getElementById("ok").onclick=()=>{let n={id:id||crypto.randomUUID(),date:cd.value,time:ct.value,title:cn.value.trim(),category:cc.value.trim()||"Personal",location:cl.value.trim(),notes:co.value.trim(),done:c.done};if(!n.title)return alert("Escribe el compromiso.");let i=commit.findIndex(x=>x.id==id);i<0?commit.push(n):commit[i]=n;W("commit",commit);if(sbUser)void pushSB(true);close();render()}}
 function addRisk(id){let r=risks.find(x=>x.id==id)||{date:D(),thought:"",situation:"",trigger:"",intensity:0,response:"",consumption:"No tuve consumo",immediate:false};modal(`<h2>${id?"Editar":"Registrar"} situación de riesgo</h2><label>Fecha<input id="rd" type="date" value="${E(r.date)}"></label><label>Pensamiento<textarea id="rt">${E(r.thought)}</textarea></label><label>Situación<textarea id="rs">${E(r.situation)}</textarea></label><label>Disparador<input id="rg" value="${E(r.trigger)}"></label><label>Intensidad 0–10<input id="ri" type="number" min="0" max="10" value="${E(r.intensity)}"></label><label>Cómo la enfrenté<textarea id="rr">${E(r.response)}</textarea></label><label>Consumo<select id="rc"><option>No tuve consumo</option><option>Tuve consumo</option><option>No estoy seguro</option></select></label><label><input id="rim" type="checkbox" ${r.immediate?"checked":""}> Riesgo inmediato</label><div class="actions"><button class="primary" id="ok">Guardar</button><button onclick="close()">Cancelar</button></div>`);rc.value=r.consumption;document.getElementById("ok").onclick=()=>{let n={id:id||crypto.randomUUID(),date:rd.value,thought:rt.value,situation:rs.value,trigger:rg.value,intensity:Math.max(0,Math.min(10,Number(ri.value)||0)),response:rr.value,consumption:rc.value,immediate:rim.checked};let i=risks.findIndex(x=>x.id==id);i<0?risks.push(n):risks[i]=n;W("risks",risks);if(sbUser)void pushSB(true);close();render()}}
 function addRoutine(id){let r=routine.find(x=>x.id==id)||{start:"08:00",end:"09:00",title:"",notes:""};modal(`<h2>${id?"Editar":"Agregar"} actividad</h2><label>Hora de inicio<input id="rstart" type="time" value="${E(r.start)}"></label><label>Hora de fin<input id="rend" type="time" value="${E(r.end)}"></label><label>Actividad<input id="rtitle" value="${E(r.title)}"></label><label>Notas<input id="rnotes" value="${E(r.notes)}"></label><div class="actions"><button class="primary" id="ok">Guardar</button><button type="button" onclick="close()">Cancelar</button></div>`);document.getElementById("ok").onclick=()=>{let n={id:id||crypto.randomUUID(),start:rstart.value,end:rend.value,title:rtitle.value.trim(),notes:rnotes.value};if(!n.title)return alert("Escribe una actividad.");if(!n.start||!n.end)return alert("Indica hora de inicio y hora de fin.");let i=routine.findIndex(x=>x.id==id);i<0?routine.push(n):routine[i]=n;W("routine",routine);if(sbUser)void pushSB(true);close();render()}}function addEmergency(id){let e=emergency.find(x=>x.id==id)||{t:"",c:""};modal(`<h2>${id?"Editar":"Agregar"} recurso</h2><label>Título<input id="et" value="${E(e.t)}"></label><label>Contenido<textarea id="ec">${E(e.c)}</textarea></label><div class="actions"><button class="primary" id="ok">Guardar</button><button onclick="close()">Cancelar</button></div>`);document.getElementById("ok").onclick=()=>{let n={id:id||crypto.randomUUID(),t:et.value.trim(),c:ec.value.trim()};if(!n.t)return alert("Escribe un título.");let i=emergency.findIndex(x=>x.id==id);i<0?emergency.push(n):emergency[i]=n;W("emergency",emergency);if(sbUser)void pushSB(true);close();render()}}
-function saveMood(){let date=document.getElementById("md").value||D(),m=mood(date);m.date=date;m.sleep=document.getElementById("sleep").value;m.exercise=document.getElementById("exercise").value;m.notes=document.getElementById("notes").value;["racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","medications"].forEach(k=>m[k]=document.querySelector(`input[name="${k}"]`)?.value||"");let i=moods.findIndex(x=>x.date==date);i<0?moods.push(m):moods[i]=m;document.querySelectorAll("[data-med]").forEach(x=>{const medId=x.dataset.med,doses=Number(document.querySelector(`[data-doses="${medId}"]`)?.value||0);medLogs=medLogs.filter(z=>!(z.medId===medId&&z.date===date));medLogs.push({medId,date,taken:x.checked,doses})});W("moods",moods);W("medLogs",medLogs);if(sbUser)void pushSB(true);alert("Ficha del ánimo y medicamentos guardados correctamente.");render()}
+async function saveMood(){
+ const button=document.querySelector('[data-act="saveMood"]');
+ if(button){button.disabled=true;button.textContent="Guardando…"}
+ if(!sb){if(button){button.disabled=false;button.textContent="Guardar ficha del día"}return alert("No se pudo conectar con el servicio de almacenamiento. Recarga la aplicación e inténtalo nuevamente.")}
+ if(!sbUser){if(button){button.disabled=false;button.textContent="Guardar ficha del día"}return render()}
+ const date=document.getElementById("md").value||D();
+ const m=mood(date);
+ m.date=date;
+ m.sleep=document.getElementById("sleep").value;
+ m.exercise=document.getElementById("exercise").value;
+ m.notes=document.getElementById("notes").value;
+ ["racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","medications"].forEach(k=>m[k]=document.querySelector(`input[name="${k}"]`)?.value||"");
+ const dailyMedicationLog=[];
+ document.querySelectorAll("[data-med]").forEach(x=>{
+   const medId=x.dataset.med;
+   const doses=Number(document.querySelector(`[data-doses="${medId}"]`)?.value||0);
+   const log={medId,date,taken:x.checked,doses};
+   dailyMedicationLog.push(log);
+ });
+ const idx=moods.findIndex(x=>x.date===date);
+ if(idx<0)moods.push(m);else moods[idx]=m;
+ medLogs=medLogs.filter(z=>z.date!==date);
+ medLogs.push(...dailyMedicationLog);
+ const row={
+   id:m.id||crypto.randomUUID(),user_id:sbUser.id,entry_date:date,
+   sleep_hours:m.sleep===""?null:Number(m.sleep),
+   exercise_minutes:m.exercise===""?null:Number(m.exercise),
+   accelerated_thoughts:m.racing||"",anxiety:m.anguish||"",
+   irritability:m.irritability||"",elevated_mood:m.elevated||"",
+   stable_mood:m.stable||"",low_mood:m.low||"",
+   menstrual_period:m.menstrual||"",psychosis:m.psychosis||"",
+   alcohol_marijuana:m.substances||"",medications:m.medications||"",
+   thoughts:m.notes||"",triggers:m.triggers||"",
+   healthy_action:m.healthy_action||"",consumption_status:m.consumption_status||"",
+   medication_log:dailyMedicationLog
+ };
+ try{
+   const {error}=await sb.from("mood_entries").upsert(row,{onConflict:"user_id,entry_date"});
+   if(error)throw error;
+   m.id=row.id;
+   W("moods",moods);W("medLogs",medLogs);
+   tab="analysis";localStorage.setItem(K+"tab",tab);
+   render();
+   alert("Ficha guardada correctamente. Se abrió tu carta de ánimo mensual.");
+ }catch(e){
+   console.error("Error al guardar ficha diaria:",e);
+   if(button){button.disabled=false;button.textContent="Guardar ficha del día"}
+   alert("No se pudo guardar la ficha en la base de datos. Tus datos permanecen en esta pantalla. Detalle: "+(e?.message||"Error de conexión o permisos RLS."));
+ }
+}
 function addMed(id){let x=meds.find(m=>m.id==id)||{name:"",dose:"",quantity:1};modal(`<h2>${id?"Editar":"Agregar"} medicamento</h2><label>Nombre del medicamento<input id="mn" value="${E(x.name)}" placeholder="Ej.: medicamento indicado"></label><label>Dosis diaria<input id="mdose" value="${E(x.dose)}" placeholder="Ej.: 500 mg"></label><label>Cantidad diaria<input id="mqty" type="number" min="1" max="99" value="${E(x.quantity||1)}" placeholder="Ej.: 2"></label><p class="muted">Formato: nombre de medicamento + dosis diaria + cantidad diaria.</p><div class="actions"><button class="primary" id="ok">Guardar</button><button type="button" onclick="close()">Cancelar</button></div>`);document.getElementById("ok").onclick=()=>{const name=document.getElementById("mn").value.trim(),dose=document.getElementById("mdose").value.trim(),quantity=Math.max(1,Number(document.getElementById("mqty").value)||1);if(!name)return alert("Escribe el nombre del medicamento.");const n={id:id||crypto.randomUUID(),name,dose,quantity};const i=meds.findIndex(m=>m.id==id);i<0?meds.push(n):meds[i]=n;W("meds",meds);if(sbUser)void pushSB(true);close();render()}}
 function bind(){document.querySelectorAll("[data-action]").forEach(x=>x.onclick=()=>act(x.dataset.action));document.querySelectorAll("[data-act]").forEach(x=>x.onclick=()=>act(x.dataset.act));document.querySelectorAll("[data-he]").forEach(x=>x.onclick=()=>addHabit(x.dataset.he));document.querySelectorAll("[data-hx]").forEach(x=>x.onclick=()=>{habits=habits.filter(h=>h.id!=x.dataset.hx);W("habits",habits);render()});document.querySelectorAll("[data-ce]").forEach(x=>x.onclick=()=>addCommit(x.dataset.ce));document.querySelectorAll("[data-cx]").forEach(x=>x.onclick=()=>{commit=commit.filter(c=>c.id!=x.dataset.cx);W("commit",commit);if(sbUser)void pushSB(true);render()});document.querySelectorAll("[data-cdone]").forEach(x=>x.onchange=()=>{let c=commit.find(c=>c.id==x.dataset.cdone);c.done=x.checked;W("commit",commit);if(sbUser)void pushSB(true);render()});document.querySelectorAll("[data-re]").forEach(x=>x.onclick=()=>addRoutine(x.dataset.re));document.querySelectorAll("[data-rx]").forEach(x=>x.onclick=()=>{routine=routine.filter(r=>r.id!=x.dataset.rx);W("routine",routine);render()});document.querySelectorAll("[data-riske]").forEach(x=>x.onclick=()=>addRisk(x.dataset.riske));document.querySelectorAll("[data-riskx]").forEach(x=>x.onclick=()=>{risks=risks.filter(r=>r.id!=x.dataset.riskx);W("risks",risks);render()});document.querySelectorAll("[data-ee]").forEach(x=>x.onclick=()=>addEmergency(x.dataset.ee));document.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{const box=b.closest(".choices"),group=b.dataset.choice;box.querySelectorAll(".choice").forEach(q=>q.classList.remove("selected"));b.classList.add("selected");const hidden=box.querySelector(`input[name="${group}"]`);if(hidden)hidden.value=b.dataset.value});document.querySelectorAll("[data-med-edit]").forEach(b=>b.onclick=()=>addMed(b.dataset.medEdit));document.querySelectorAll("[data-med-delete]").forEach(b=>b.onclick=()=>{if(confirm("¿Eliminar este medicamento?")){meds=meds.filter(m=>m.id!==b.dataset.medDelete);medLogs=medLogs.filter(l=>l.medId!==b.dataset.medDelete);W("meds",meds);W("medLogs",medLogs);render()}})}
 function act(a){if(a=="saveSB")return saveSB();if(a=="testSB")return testSB();if(a=="loginSB")return loginSB();if(a=="signupSB")return signupSB();if(a=="logoutSB")return logoutSB();if(a=="pushSB")return pushSB();if(a=="pullSB")return pullSB();if(a=="saveMood")return saveMood();if(a=="addHabit")return addHabit();if(a=="addMed")return addMed();if(a=="saveHabits"){let date=D();document.querySelectorAll("[data-hv]").forEach(x=>{let id=x.dataset.hv,l=hlogs.filter(z=>!(z.hid==id&&z.date==date));l.push({hid:id,date,value:Number(x.value)||0,done:document.querySelector(`[data-hd="${id}"]`).checked});hlogs=l});W("hlogs",hlogs);if(sbUser)void pushSB(true);alert("Hábitos guardados.");return render()}if(a=="addCommit")return addCommit();if(a=="addRisk")return addRisk();if(a=="addRoutine")return addRoutine();if(a=="addEmergency")return addEmergency();if(a=="saveReminder"){reminder=document.getElementById("rem").value||"21:00";localStorage.setItem(K+"reminder",reminder);return alert("Recordatorio guardado.")}if(a=="notify"){if(!("Notification"in window))return alert("Este navegador no admite notificaciones.");Notification.requestPermission().then(p=>{if(p=="granted")new Notification("Recuperación",{body:"Notificaciones activadas."})});return}}
-function render(){let c=tab=="home"?home():tab=="mood"?moodView():tab=="habits"?habitsView():tab=="routine"?routineView():tab=="commitments"?commitmentsView():tab=="risk"?riskView():tab=="emergency"?emergencyView():tab=="account"?accountView():analysisView();shell(c)}
-addEventListener("load",()=>{wireCloud();render()});
+function loginView(){
+ const configured=!!sb;
+ document.getElementById("app").innerHTML=`<main class="login-wrap"><section class="card login-card"><div class="head"><div><small>ACCESO PRIVADO</small><h2>Recuperación</h2></div><span class="badge">Acceso protegido</span></div><p class="muted">Ingresa con la cuenta autorizada para acceder a tu información personal.</p>${configured?`<label>Correo electrónico<input id="authEmail" type="email" autocomplete="username" placeholder="Tu correo"></label><label>Contraseña<input id="authPass" type="password" autocomplete="current-password" placeholder="Tu contraseña"></label><button class="primary" id="privateLogin">Ingresar</button><p id="loginError" class="muted" role="status"></p>`:`<p class="error">No se pudo inicializar la conexión. Verifica la configuración automática de Supabase y recarga.</p>`}<small class="muted">El registro de nuevas cuentas está deshabilitado.</small></section></main>`;
+ const btn=document.getElementById("privateLogin");
+ if(btn)btn.onclick=async()=>{
+   const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPass").value;
+   const status=document.getElementById("loginError");
+   if(!email||!password){status.textContent="Ingresa correo y contraseña.";return}
+   btn.disabled=true;btn.textContent="Verificando…";status.textContent="";
+   try{
+     const {error}=await sb.auth.signInWithPassword({email,password});
+     if(error)throw error;
+     await refreshSBUser();
+     if(!sbUser)throw new Error("No se pudo validar la sesión.");
+     await pullSB(true);
+     render();
+   }catch(e){status.textContent=e?.message||"No fue posible iniciar sesión.";btn.disabled=false;btn.textContent="Ingresar"}
+ };
+}
+function render(){
+ if(!sbUser){loginView();return}
+ let c=tab=="home"?home():tab=="mood"?moodView():tab=="habits"?habitsView():tab=="routine"?routineView():tab=="commitments"?commitmentsView():tab=="risk"?riskView():tab=="emergency"?emergencyView():tab=="analysis"?analysisView():analysisView();
+ shell(c);
+}
+addEventListener("load",async()=>{initSB();if(sb){try{await refreshSBUser();sb.auth.onAuthStateChange((_event,session)=>{sbUser=session?.user||null;render()})}catch(e){console.error(e)}}render()});
 })();

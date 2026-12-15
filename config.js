@@ -1,20 +1,7 @@
-// RECUPERACIÓN — configuración final de Supabase
-// Usa únicamente la clave pública/publishable. Nunca coloques service_role aquí.
-
+// Configuración pública del cliente Supabase.
+// La clave publishable/anon está diseñada para estar en el navegador.
+// La autorización real se aplica con Supabase Auth + RLS.
 window.SUPABASE_CONFIG = {
   url: "https://jxujhaxraqtymphkbpqn.supabase.co",
   anonKey: "sb_publishable_DmxiAmvIa4jOXx_Mh_n-Tw_3KSCFXi-"
 };
-
-// Compatibilidad con el app.js actualmente desplegado.
-try {
-  localStorage.setItem(
-    "recuperacion-v5:supabaseConfig",
-    JSON.stringify({
-      url: window.SUPABASE_CONFIG.url,
-      key: window.SUPABASE_CONFIG.anonKey
-    })
-  );
-} catch (e) {
-  console.error("No se pudo guardar la configuración Supabase:", e);
-}
