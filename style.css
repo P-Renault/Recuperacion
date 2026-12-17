@@ -59,3 +59,17 @@ button:disabled{opacity:.65;cursor:wait}
  .analysis-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
  .analysis-actions button{width:100%}
 }
+
+/* Carta mensual: observaciones en una fila completa bajo su fecha */
+.analysis-table .observation-row th{background:#eaf2ed;color:#234b39;text-align:left;font-weight:800;vertical-align:top;padding:10px 8px}
+.analysis-table .observation-row td{background:#fbfdfb!important;color:#263b32;text-align:left!important;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.5;padding:11px 12px;font-size:clamp(11px,.9vw,13px)}
+.analysis-table .observation-row{break-inside:avoid;page-break-inside:avoid}
+.analysis-table .mood-day-row{break-after:avoid;page-break-after:avoid}
+@media(max-width:760px){
+ .analysis-table .observation-row th{width:58px;font-size:9px;padding:8px 4px}
+ .analysis-table .observation-row td{font-size:11px;line-height:1.45;padding:10px 8px}
+}
+@media print{
+ body.printing-report .analysis-table .observation-row td{font-size:8.5pt!important;line-height:1.4!important}
+ body.printing-report .analysis-table .observation-row th{background:#e8eee9!important;color:#111!important}
+}

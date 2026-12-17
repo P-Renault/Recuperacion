@@ -67,15 +67,16 @@ function analysisView(){
   ["Irritabilidad","irritability"],["Ánimo elevado","elevated"],
   ["Ánimo estable","stable"],["Ánimo bajo","low"],
   ["Período menstrual","menstrual"],["Psicosis","psychosis"],
-  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"],
-  ["Observaciones","notes"]
+  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"]
  ];
  const rows=Array.from({length:days},(_,i)=>{
   const date=`${analysisMonth}-${String(i+1).padStart(2,"0")}`;
   const m=monthRows.find(x=>x.date===date);
   const dateLabel=`${String(i+1).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`;
   if(!m)return `<tr class="no-entry"><th>${dateLabel}</th><td colspan="${fields.length}">Sin ficha registrada</td></tr>`;
-  return `<tr><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
+  const dailyRow=`<tr class="mood-day-row"><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
+  const observationRow=`<tr class="observation-row"><th>Observaciones</th><td colspan="${fields.length}">${m.notes?E(m.notes):"Sin observaciones registradas."}</td></tr>`;
+  return dailyRow+observationRow;
  }).join("");
  const monthName=new Date(year,month-1,1).toLocaleDateString("es-CL",{month:"long",year:"numeric"});
  return `<section class="card analysis-card" id="analysisReport">
