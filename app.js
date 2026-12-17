@@ -19,11 +19,20 @@ async function loginSB(){if(!sb)initSB();if(!sb)return alert("Configura Supabase
 async function signupSB(){if(!sb)initSB();if(!sb)return alert("Configura Supabase primero.");const email=document.getElementById("authEmail")?.value.trim(),password=document.getElementById("authPass")?.value;if(!email||!password)return alert("Completa correo y contraseña.");if(password.length<6)return alert("La contraseña debe tener al menos 6 caracteres.");const {data,error}=await sb.auth.signUp({email,password});if(error)return alert(error.message);alert(data?.session?"Cuenta creada y sesión iniciada.":"Cuenta creada. Revisa tu correo si Supabase solicita confirmar la cuenta.");await refreshSBUser();render()}
 async function logoutSB(){if(sb)await sb.auth.signOut();sbUser=null;render()}
 async function upsertTable(table,rows){if(!sbUser||!rows.length)return;const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error}
+async function upsertHabitDaily(rows){
+ if(!sbUser||!rows.length)return;
+ // La tabla impone unicidad por hábito y fecha; deduplicar antes del upsert.
+ const unique=new Map();
+ rows.forEach(row=>unique.set(`${row.habit_id}::${row.entry_date}`,row));
+ const payload=[...unique.values()];
+ const {error}=await sb.from("habit_daily").upsert(payload,{onConflict:"habit_id,entry_date"});
+ if(error)throw error;
+}
 async function pushSB(silent=false){if(cloudBusy)return; if(!sbUser)return alert("Inicia sesión primero.");cloudBusy=true;try{await upsertTable("mood_entries",moods.map(m=>({id:m.id||crypto.randomUUID(),user_id:sbUser.id,entry_date:m.date,sleep_hours:m.sleep,exercise_minutes:Number(m.exercise)||0,accelerated_thoughts:m.racing,anxiety:m.anguish,irritability:m.irritability,elevated_mood:m.elevated,stable_mood:m.stable||"",low_mood:m.low,menstrual_period:m.menstrual,psychosis:m.psychosis,alcohol_marijuana:m.substances,medications:m.medications,thoughts:m.notes,triggers:m.triggers||"",healthy_action:m.healthy_action||"",consumption_status:m.consumption_status||""})));
 await upsertTable("mood_medications",meds.map(m=>({id:m.id,user_id:sbUser.id,medication_name:m.name,name:m.name,daily_dose:m.dose,dose:m.dose,daily_quantity:Number(m.quantity??1),quantity:String(m.quantity??1),active:true})));
 await upsertTable("mood_medication_logs",medLogs.map(l=>({id:l.id||crypto.randomUUID(),user_id:sbUser.id,medication_id:l.medId,entry_date:l.date,taken:!!l.taken,quantity_taken:Number(l.doses)||0})));
 await upsertTable("habits",habits.map(h=>({id:h.id,user_id:sbUser.id,name:h.name,description:h.description||"",target_value:Number(h.target)||0,unit:h.unit,active:true})));
-await upsertTable("habit_daily",hlogs.map(l=>({id:l.id||crypto.randomUUID(),user_id:sbUser.id,habit_id:l.hid,entry_date:l.date||l.entry_date||l.log_date||D(),value:Number(l.value)||0,completed:!!l.done,detail:l.notes||l.detail||""})));
+await upsertHabitDaily(hlogs.map(l=>({id:l.id||crypto.randomUUID(),user_id:sbUser.id,habit_id:l.hid,entry_date:l.date||l.entry_date||l.log_date||D(),value:Number(l.value)||0,completed:!!l.done,detail:l.notes||l.detail||""})));
 await upsertTable("daily_routines",routine.map(r=>({id:r.id,user_id:sbUser.id,activity_date:r.date||null,start_time:r.start,end_time:r.end,title:r.title,notes:r.notes,active:true})));
 await upsertTable("personal_commitments",commit.map(c=>({id:c.id,user_id:sbUser.id,title:c.title,description:c.notes||"",commitment_date:c.date,commitment_time:c.time||null,type:c.category||"Personal",completed:!!c.done,priority:c.priority||"media",notes:c.location?"Lugar: "+c.location:""})));
 await upsertTable("daily_risk_logs",risks.map(r=>({id:r.id,user_id:sbUser.id,entry_date:r.date,thought:r.thought,situation:r.situation,trigger:r.trigger,emotion:r.emotion||"",craving_level:Number(r.intensity)||0,action_taken:r.response,result:r.consumption,consumed:r.consumption==="Tuve consumo",notes:r.immediate?"Riesgo inmediato":""})));
@@ -222,6 +231,9 @@ async function saveHabitLogs(){
   previous.push({hid:id,date,value:Number(x.value)||0,done:!!document.querySelector(`[data-hd="${id}"]`)?.checked});
   hlogs=previous;
  });
+ const uniqueLogs=new Map();
+ hlogs.forEach(log=>uniqueLogs.set(`${log.hid}::${log.date||log.entry_date||log.log_date||date}`,log));
+ hlogs=[...uniqueLogs.values()];
  W("hlogs",hlogs);
  if(sbUser){
   const ok=await pushSB(true);
