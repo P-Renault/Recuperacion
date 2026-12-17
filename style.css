@@ -60,16 +60,50 @@ button:disabled{opacity:.65;cursor:wait}
  .analysis-actions button{width:100%}
 }
 
-/* Carta mensual: observaciones en una fila completa bajo su fecha */
-.analysis-table .observation-row th{background:#eaf2ed;color:#234b39;text-align:left;font-weight:800;vertical-align:top;padding:10px 8px}
-.analysis-table .observation-row td{background:#fbfdfb!important;color:#263b32;text-align:left!important;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.5;padding:11px 12px;font-size:clamp(11px,.9vw,13px)}
-.analysis-table .observation-row{break-inside:avoid;page-break-inside:avoid}
-.analysis-table .mood-day-row{break-after:avoid;page-break-after:avoid}
+
+/* Navegación tipo dashboard: menú lateral en escritorio y resumen inferior en móvil */
+:root{--nav-green:#123b30;--nav-green-2:#1d5945;--nav-mint:#dff1e8}
+body{background:#f1f6f4}
+#app{min-height:100vh}
+.side-nav{position:fixed;inset:0 auto 0 0;width:248px;background:var(--nav-green);color:#fff;padding:24px 16px 20px;display:flex;flex-direction:column;z-index:30;box-shadow:5px 0 22px #102d2412}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 8px 25px;border-bottom:1px solid #ffffff20}
+.brand-mark{width:42px;height:42px;border-radius:13px;background:#dff1e8;color:var(--nav-green);display:grid;place-items:center;font-size:25px;font-weight:900}
+.brand b,.brand small{display:block}.brand b{font-size:17px;line-height:1.2}.brand small{font-size:12px;color:#c4ddd2;margin-top:3px}
+.nav-caption{font-size:10px;letter-spacing:1.3px;color:#9bb9ab;font-weight:900;padding:25px 10px 10px}
+.side-links{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-width:none;margin:0;padding:0}
+.side-links .nav-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;color:#e7f1ec;padding:12px 11px;border-radius:11px;font-size:13px;font-weight:750;white-space:normal}
+.side-links .nav-item:hover,.side-links .nav-item.active{background:#ffffff1c;color:#fff}
+.nav-icon{width:25px;min-width:25px;text-align:center;font-size:19px;line-height:1}
+.side-quote{margin-top:auto;padding:18px 10px 5px;border-top:1px solid #ffffff20;color:#d7e8df;font-family:Georgia,serif;font-style:italic;font-size:17px}
+.side-quote small{display:block;font:11px system-ui;color:#9bb9ab;margin-top:7px}
+.workspace{margin-left:248px;min-height:100vh;padding:0 24px 28px}
+.top{max-width:1240px;padding:22px 0 16px}
+.hero{max-width:1240px;margin:0 auto 18px}
+.workspace main{max-width:1240px}
+.workspace .card{margin-bottom:18px}
+.mobile-dock{display:none}
 @media(max-width:760px){
- .analysis-table .observation-row th{width:58px;font-size:9px;padding:8px 4px}
- .analysis-table .observation-row td{font-size:11px;line-height:1.45;padding:10px 8px}
+ .side-nav{display:none}
+ .workspace{margin-left:0;padding:0 0 105px}
+ .top{padding:18px 14px 14px;gap:10px}
+ .top h1{font-size:26px}
+ .top .actions{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
+ .top{align-items:stretch}
+ .hero{margin:0 10px 14px;padding:20px;border-radius:19px}
+ .workspace main{padding:0}
+ .mobile-dock{display:block;position:fixed;z-index:45;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dce7e2;box-shadow:0 -6px 24px #153d3017;padding:7px 7px max(7px,env(safe-area-inset-bottom))}
+ .mobile-links{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .mobile-dock .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:7px 2px;background:transparent;color:#52635c;border-radius:10px;font-size:10px;line-height:1.1;white-space:normal}
+ .mobile-dock .nav-icon{font-size:19px;width:auto;min-width:0}
+ .mobile-dock .nav-item.active{background:#e2f1e9;color:#174b38}
+ .mobile-more{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:7px;border-top:1px solid #edf1ef;margin-top:6px}
+ .mobile-dock.more-open .mobile-more{display:grid}
+ .mobile-dock.more-open .more-button{background:#e2f1e9;color:#174b38}
+ .mobile-dock.more-open{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .card{margin-left:10px!important;margin-right:10px!important}
+ .tablewrap{max-width:100%}
 }
-@media print{
- body.printing-report .analysis-table .observation-row td{font-size:8.5pt!important;line-height:1.4!important}
- body.printing-report .analysis-table .observation-row th{background:#e8eee9!important;color:#111!important}
+@media(min-width:761px) and (max-width:1050px){
+ .side-nav{width:215px;padding-left:12px;padding-right:12px}
+ .workspace{margin-left:215px;padding-left:18px;padding-right:18px}
 }

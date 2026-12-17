@@ -43,8 +43,10 @@ meds=R("meds",oldMeds||[]),medLogs=R("medLogs",[]),habits=R("habits",[{id:crypto
 {id:crypto.randomUUID(),t:"5. Emergencia inmediata",c:"Si existe peligro inmediato, no quedarse solo y contactar al servicio de emergencias de la localidad."}]);
 let reminder=localStorage.getItem(K+"reminder")||"21:00";routine=routine.map(r=>({id:r.id,start:r.start||r.time||"08:00",end:r.end||r.time||"09:00",title:r.title||"",notes:r.notes||""}));
 const mood=d=>moods.find(x=>x.date===d)||{date:d}, done=m=>["sleep","exercise","racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","notes"].some(k=>m[k]);
-function nav(){return `<nav>${["home:Resumen de hoy","mood:Carta del ánimo","habits:Hábitos","routine:Horario","commitments:Compromisos","risk:Pensamientos y riesgos","emergency:Kit de emergencia","analysis:Carta de ánimo mensual"].map(x=>{let[a,b]=x.split(":");return `<button class="${tab==a?"active":""}" data-tab="${a}">${b}</button>`}).join("")}</nav>`}
-function shell(c){let m=mood(D());document.getElementById("app").innerHTML=`<header class="top"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>Mi día</h1></div><div class="actions"><button class="primary" data-tab="mood">Completar mi ficha del ánimo</button><button data-act="logoutSB">Cerrar sesión</button></div></header><section class="hero"><div><span>● ${done(m)?"REGISTRADO":"PENDIENTE"}</span><h2>Un día a la vez.</h2><p>${new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div><div class="score">${hlogs.filter(x=>x.date===D()&&x.done).length}<small>hábitos hechos</small></div></section>${nav()}<main>${c}</main>`;document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});bind()}
+const NAV_ITEMS=[["home","Resumen de hoy","⌂"],["mood","Carta del ánimo","▤"],["habits","Hábitos","✓"],["routine","Horario","▦"],["commitments","Compromisos","◎"],["risk","Pensamientos y riesgos","◇"],["emergency","Kit de emergencia","＋"],["analysis","Carta de ánimo mensual","▥"]];
+function navButton(item){let[a,b,ic]=item;return `<button class="nav-item ${tab===a?"active":""}" data-tab="${a}" aria-label="${b}"><span class="nav-icon">${ic}</span><span>${b}</span></button>`}
+function nav(){return `<aside class="side-nav"><div class="brand"><span class="brand-mark">✦</span><div><b>Recuperación</b><small>y Rutina Personal</small></div></div><div class="nav-caption">MENÚ PRINCIPAL</div><nav class="side-links">${NAV_ITEMS.map(navButton).join("")}</nav><div class="side-quote">Un día a la vez.<small>Cada avance cuenta.</small></div></aside><div class="mobile-dock"><div class="mobile-links">${[NAV_ITEMS[0],NAV_ITEMS[1],NAV_ITEMS[2],NAV_ITEMS[7]].map(navButton).join("")}<button class="nav-item more-button" data-more="1"><span class="nav-icon">•••</span><span>Más</span></button></div><div class="mobile-more">${[NAV_ITEMS[3],NAV_ITEMS[4],NAV_ITEMS[5],NAV_ITEMS[6]].map(navButton).join("")}</div></div>`}
+function shell(c){let m=mood(D());document.getElementById("app").innerHTML=`${nav()}<div class="workspace"><header class="top"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>Mi día</h1></div><div class="actions"><button class="primary" data-tab="mood">Completar mi ficha del ánimo</button><button data-act="logoutSB">Cerrar sesión</button></div></header><section class="hero"><div><span>● ${done(m)?"REGISTRADO":"PENDIENTE"}</span><h2>Un día a la vez.</h2><p>${new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div><div class="score">${hlogs.filter(x=>x.date===D()&&x.done).length}<small>hábitos hechos</small></div></section><main>${c}</main></div>`;document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});document.querySelectorAll("[data-more]").forEach(x=>x.onclick=()=>document.querySelector(".mobile-dock").classList.toggle("more-open"));bind()}
 function choices(n,v,a=["Sin registro","Leve","Moderado","Marcado","Severo"]){
 return `<div class="choices" data-choice-group="${E(n)}">${a.map(x=>`<button type="button" class="choice ${v===x?"selected":""}" data-choice="${E(n)}" data-value="${E(x)}">${E(x)}</button>`).join("")}<input type="hidden" name="${E(n)}" value="${E(v||"")}"></div>`;
 }
@@ -67,16 +69,15 @@ function analysisView(){
   ["Irritabilidad","irritability"],["Ánimo elevado","elevated"],
   ["Ánimo estable","stable"],["Ánimo bajo","low"],
   ["Período menstrual","menstrual"],["Psicosis","psychosis"],
-  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"]
+  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"],
+  ["Observaciones","notes"]
  ];
  const rows=Array.from({length:days},(_,i)=>{
   const date=`${analysisMonth}-${String(i+1).padStart(2,"0")}`;
   const m=monthRows.find(x=>x.date===date);
   const dateLabel=`${String(i+1).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`;
   if(!m)return `<tr class="no-entry"><th>${dateLabel}</th><td colspan="${fields.length}">Sin ficha registrada</td></tr>`;
-  const dailyRow=`<tr class="mood-day-row"><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
-  const observationRow=`<tr class="observation-row"><th>Observaciones</th><td colspan="${fields.length}">${m.notes?E(m.notes):"Sin observaciones registradas."}</td></tr>`;
-  return dailyRow+observationRow;
+  return `<tr><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
  }).join("");
  const monthName=new Date(year,month-1,1).toLocaleDateString("es-CL",{month:"long",year:"numeric"});
  return `<section class="card analysis-card" id="analysisReport">
