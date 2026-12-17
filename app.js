@@ -43,10 +43,20 @@ meds=R("meds",oldMeds||[]),medLogs=R("medLogs",[]),habits=R("habits",[{id:crypto
 {id:crypto.randomUUID(),t:"5. Emergencia inmediata",c:"Si existe peligro inmediato, no quedarse solo y contactar al servicio de emergencias de la localidad."}]);
 let reminder=localStorage.getItem(K+"reminder")||"21:00";routine=routine.map(r=>({id:r.id,start:r.start||r.time||"08:00",end:r.end||r.time||"09:00",title:r.title||"",notes:r.notes||""}));
 const mood=d=>moods.find(x=>x.date===d)||{date:d}, done=m=>["sleep","exercise","racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","notes"].some(k=>m[k]);
-const NAV_ITEMS=[["home","Resumen de hoy","⌂"],["mood","Carta del ánimo","▤"],["habits","Hábitos","✓"],["routine","Horario","▦"],["commitments","Compromisos","◎"],["risk","Pensamientos y riesgos","◇"],["emergency","Kit de emergencia","＋"],["analysis","Carta de ánimo mensual","▥"]];
-function navButton(item){let[a,b,ic]=item;return `<button class="nav-item ${tab===a?"active":""}" data-tab="${a}" aria-label="${b}"><span class="nav-icon">${ic}</span><span>${b}</span></button>`}
-function nav(){return `<aside class="side-nav"><div class="brand"><span class="brand-mark">✦</span><div><b>Recuperación</b><small>y Rutina Personal</small></div></div><div class="nav-caption">MENÚ PRINCIPAL</div><nav class="side-links">${NAV_ITEMS.map(navButton).join("")}</nav><div class="side-quote">Un día a la vez.<small>Cada avance cuenta.</small></div></aside><div class="mobile-dock"><div class="mobile-links">${[NAV_ITEMS[0],NAV_ITEMS[1],NAV_ITEMS[2],NAV_ITEMS[7]].map(navButton).join("")}<button class="nav-item more-button" data-more="1"><span class="nav-icon">•••</span><span>Más</span></button></div><div class="mobile-more">${[NAV_ITEMS[3],NAV_ITEMS[4],NAV_ITEMS[5],NAV_ITEMS[6]].map(navButton).join("")}</div></div>`}
-function shell(c){let m=mood(D());document.getElementById("app").innerHTML=`${nav()}<div class="workspace"><header class="top"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>Mi día</h1></div><div class="actions"><button class="primary" data-tab="mood">Completar mi ficha del ánimo</button><button data-act="logoutSB">Cerrar sesión</button></div></header><section class="hero"><div><span>● ${done(m)?"REGISTRADO":"PENDIENTE"}</span><h2>Un día a la vez.</h2><p>${new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div><div class="score">${hlogs.filter(x=>x.date===D()&&x.done).length}<small>hábitos hechos</small></div></section><main>${c}</main></div>`;document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});document.querySelectorAll("[data-more]").forEach(x=>x.onclick=()=>document.querySelector(".mobile-dock").classList.toggle("more-open"));bind()}
+const menuItems=[["home","⌂","Resumen de hoy"],["mood","▤","Carta del ánimo"],["habits","✓","Hábitos"],["routine","▦","Horario"],["commitments","◎","Compromisos"],["risk","♧","Pensamientos y riesgos"],["emergency","＋","Kit de emergencia"],["analysis","▥","Carta de ánimo mensual"]];
+function nav(){return menuItems.map(([id,ico,label])=>`<button class="side-link ${tab===id?"active":""}" data-tab="${id}"><span class="nav-ico">${ico}</span><span>${label}</span></button>`).join("")}
+function shell(c){
+ const date=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ document.getElementById("app").innerHTML=`<div class="app-layout">
+ <aside class="sidebar"><div class="brand"><span class="brand-mark">✦</span><span>Recuperación y<br>Rutina Personal</span></div><nav class="side-nav">${nav()}</nav><div class="sidebar-quote">Disciplina hoy,<br>bienestar mañana.</div><button class="sidebar-logout" data-act="logoutSB">↪ Cerrar sesión</button></aside>
+ <div class="workspace"><header class="app-header"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>${tab==="home"?"Hola, Patricio 👋":menuItems.find(x=>x[0]===tab)?.[2]||"Mi espacio"}</h1><p>${tab==="home"?"Seguimos avanzando en tu proceso.":"Un día a la vez. Cada registro cuenta."}</p></div><div class="header-tools"><span class="date-pill">▦ &nbsp;${date}</span><button class="profile-button" data-act="logoutSB" aria-label="Cerrar sesión">●</button></div></header><main class="page-content">${c}</main></div>
+ <nav class="mobile-bottom"><button data-tab="home" class="${tab==="home"?"active":""}"><span>⌂</span>Inicio</button><button data-tab="mood" class="${tab==="mood"?"active":""}"><span>▤</span>Ánimo</button><button data-tab="habits" class="${tab==="habits"?"active":""}"><span>✓</span>Hábitos</button><button data-tab="routine" class="${tab==="routine"?"active":""}"><span>▦</span>Horario</button><button data-more="1"><span>•••</span>Más</button></nav>
+ <div class="mobile-more-panel" id="mobileMore">${menuItems.slice(4).map(([id,ico,label])=>`<button data-tab="${id}"><span>${ico}</span>${label}</button>`).join("")}</div>
+ </div>`;
+ document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});
+ document.querySelector("[data-more]")?.addEventListener("click",()=>document.getElementById("mobileMore")?.classList.toggle("open"));
+ bind();
+}
 function choices(n,v,a=["Sin registro","Leve","Moderado","Marcado","Severo"]){
 return `<div class="choices" data-choice-group="${E(n)}">${a.map(x=>`<button type="button" class="choice ${v===x?"selected":""}" data-choice="${E(n)}" data-value="${E(x)}">${E(x)}</button>`).join("")}<input type="hidden" name="${E(n)}" value="${E(v||"")}"></div>`;
 }
@@ -69,15 +79,16 @@ function analysisView(){
   ["Irritabilidad","irritability"],["Ánimo elevado","elevated"],
   ["Ánimo estable","stable"],["Ánimo bajo","low"],
   ["Período menstrual","menstrual"],["Psicosis","psychosis"],
-  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"],
-  ["Observaciones","notes"]
+  ["Alcohol / marihuana","substances"],["Medicamentos según indicación","medications"]
  ];
  const rows=Array.from({length:days},(_,i)=>{
   const date=`${analysisMonth}-${String(i+1).padStart(2,"0")}`;
   const m=monthRows.find(x=>x.date===date);
   const dateLabel=`${String(i+1).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`;
   if(!m)return `<tr class="no-entry"><th>${dateLabel}</th><td colspan="${fields.length}">Sin ficha registrada</td></tr>`;
-  return `<tr><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
+  const dailyRow=`<tr class="mood-day-row"><th>${dateLabel}</th>${fields.map(([label,key])=>`<td data-label="${E(label)}">${value(typeof key==="function"?key(m):m[key])}</td>`).join("")}</tr>`;
+  const observationRow=`<tr class="observation-row"><th>Observaciones</th><td colspan="${fields.length}">${m.notes?E(m.notes):"Sin observaciones registradas."}</td></tr>`;
+  return dailyRow+observationRow;
  }).join("");
  const monthName=new Date(year,month-1,1).toLocaleDateString("es-CL",{month:"long",year:"numeric"});
  return `<section class="card analysis-card" id="analysisReport">
@@ -100,7 +111,32 @@ function analysisView(){
   <p class="muted analysis-footnote">— = sin dato registrado. Los valores se muestran tal como fueron almacenados; no se interpretan como cumplimiento ni como resultado positivo.</p>
  </section>`;
 }
-function home(){let m=mood(D()),hs=habits.map(h=>{let l=hlogs.find(x=>x.hid==h.id&&x.date==D());return `<div class="summaryitem"><b>${E(h.name)}</b><span>${l?.done?"✓ ":""}${E(l?.value||0)} ${E(h.unit)}</span></div>`}).join(""),cs=commit.filter(x=>x.date==D()).map(c=>`<div class="summaryitem"><b>${E(c.time||"—")} · ${E(c.title)}</b><span>${c.done?"✓ Completado":"Pendiente"}</span></div>`).join("");return `<section class="card"><div class="head"><h2>Resumen de hoy</h2><span class="badge">${done(m)?"Carta registrada":"Carta pendiente"}</span></div><div class="dashboard"><div><h3>Carta del ánimo</h3><p>Sueño: <b>${E(m.sleep||"—")}</b> h · Ejercicio: <b>${E(m.exercise||"—")}</b> min</p><p>Medicamentos: <b>${E(m.medications||"Sin registro")}</b></p><p>Irritabilidad: <b>${E(m.irritability||"Sin registro")}</b> · Ánimo bajo: <b>${E(m.low||"Sin registro")}</b></p></div><div><h3>Hábitos ejecutados</h3>${hs}</div><div><h3>Compromisos de hoy</h3>${cs||"<p class='muted'>Sin compromisos.</p>"}</div><div><h3>Horario</h3>${routine.slice().sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(r=>`<div class="summaryitem"><b>${E(r.start)}–${E(r.end)} · ${E(r.title)}</b></div>`).join("")}</div></div></section>`}
+function home(){
+ const m=mood(D()),todayLogs=hlogs.filter(x=>x.date===D()),completed=todayLogs.filter(x=>x.done).length;
+ const pending=commit.filter(x=>x.date===D()&&!x.done).length;
+ const moodLabel=m.stable?"Estable":m.elevated||m.low||m.irritability||"Sin registro";
+ const moodCount=moods.filter(x=>x.date?.startsWith(D().slice(0,7))).length;
+ const habitRows=habits.slice(0,5).map(h=>{const l=todayLogs.find(x=>x.hid==h.id);return `<div class="summary-row"><span>${E(h.name)}</span><b class="${l?.done?"positive-text":""}">${l?.done?"✓ Hecho":E(l?.value||0)+" "+E(h.unit||"")}</b></div>`}).join("");
+ const progress=habits.length?Math.round(completed/habits.length*100):0;
+ const lastDay=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
+ const weekDays=Array.from({length:lastDay},(_,i)=>{const d=`${D().slice(0,8)}${String(i+1).padStart(2,"0")}`;return `<span class="mood-day ${moods.some(x=>x.date===d)?"has-entry":""}"></span>`}).join("");
+ return `<section class="home-dashboard">
+ <div class="welcome-hero"><div class="hero-copy"><span class="status-line">● ${done(m)?"REGISTRADO":"HOY ES UNA NUEVA OPORTUNIDAD"}</span><h2>Un día a la vez.</h2><p>Cada elección consciente es un avance real en tu recuperación.</p></div><div class="hero-stats"><div><strong>${completed}</strong><span>hábitos<br>completados hoy</span></div><div><strong>${pending}</strong><span>compromisos<br>pendientes</span></div></div><div class="hero-landscape" aria-hidden="true">☀</div></div>
+ <div class="quick-actions">
+ <button class="quick-action featured" data-tab="mood"><span>＋</span><b>Completar<br>mi ficha del ánimo</b></button>
+ <button class="quick-action" data-tab="analysis"><span>▤</span><b>Ver<br>Carta del ánimo</b></button>
+ <button class="quick-action" data-tab="habits"><span>✓</span><b>Registrar<br>hábitos</b></button>
+ <button class="quick-action" data-tab="routine"><span>▦</span><b>Ver<br>mi horario</b></button>
+ <button class="quick-action" data-tab="commitments"><span>◎</span><b>Revisar<br>compromisos</b></button>
+ </div>
+ <div class="dashboard-cards">
+ <article class="dash-card"><h3><span>▤</span>Resumen de hoy</h3><div class="summary-row"><span>Mi ánimo</span><b class="status-chip">${E(moodLabel)}</b></div><div class="summary-row"><span>Hábitos cumplidos</span><b class="status-chip green">${completed} de ${habits.length}</b></div><div class="summary-row"><span>Compromisos</span><b class="status-chip ${pending?"amber":"green"}">${pending} pendientes</b></div><div class="summary-row"><span>Registro diario</span><b class="status-chip ${done(m)?"green":"amber"}">${done(m)?"Registrado":"Pendiente"}</b></div></article>
+ <article class="dash-card progress-card"><h3><span>↗</span>Mi progreso</h3><p class="muted">Actividad de hábitos de hoy</p><div class="progress-highlight"><strong>${completed}/${habits.length}</strong><span>hábitos completados</span></div><div class="progress-track"><i style="width:${progress}%"></i></div><div class="progress-caption">${progress}% de tus hábitos diarios</div><div class="progress-note">La constancia se construye con pequeños pasos.</div></article>
+ <article class="dash-card monthly-card"><h3><span>▥</span>Carta del ánimo mensual</h3><p>${new Date().toLocaleDateString("es-CL",{month:"long",year:"numeric"})}</p><div class="mood-grid">${weekDays}</div><div class="monthly-count">${moodCount} días con ficha registrada este mes</div><button class="primary full-button" data-tab="analysis">▥ &nbsp; Ver detalle mensual</button></article>
+ </div>
+ <div class="reminder-banner"><span class="reminder-leaf">✿</span><div><b>Recuerda</b><p>La recuperación es un proceso, no una carrera. Cada elección consciente cuenta.</p></div><strong>♡ &nbsp; Tú puedes</strong></div>
+ </section>`;
+}
 function modal(x){
  document.body.insertAdjacentHTML("beforeend",`<div class="modal" id="modal"><div class="modalbox">${x}</div></div>`);
  const box=document.querySelector("#modal .modalbox");
