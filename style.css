@@ -84,7 +84,7 @@ body{background:#edf5f3;color:var(--ink)}
 .side-nav{display:flex;flex-direction:column;gap:7px;margin-top:24px}
 .side-link{display:flex;align-items:center;gap:14px;text-align:left;background:transparent;color:#f2faf6;padding:13px 14px;border-radius:13px;font-size:15px;font-weight:700;line-height:1.25;min-height:49px}
 .side-link:hover,.side-link.active{background:#28734e;color:#fff}
-.nav-ico{width:27px;flex:0 0 27px;text-align:center;font-size:24px;line-height:1}
+.nav-ico{width:27px;height:27px;flex:0 0 27px;display:inline-flex;align-items:center;justify-content:center}.nav-ico svg{width:25px;height:25px;display:block}
 .sidebar-quote{margin:auto 8px 22px;padding-top:30px;border-top:1px solid #ffffff22;text-align:center;color:#d5f0df;font-family:Georgia,serif;font-style:italic;font-size:19px;line-height:1.5}
 .sidebar-logout{background:#ffffff14;color:#eaf6ef;text-align:left}
 .workspace{min-width:0;padding:0 26px 34px}
@@ -155,8 +155,8 @@ body{background:#edf5f3;color:var(--ink)}
  .dashboard-cards{grid-template-columns:1fr;gap:12px}.monthly-card{grid-column:auto}.dash-card{padding:17px}.dash-card h3{font-size:18px;margin-bottom:12px}.mood-grid{grid-template-columns:repeat(7,minmax(0,1fr))}.mood-day{height:20px}
  .reminder-banner{padding:12px;gap:9px;align-items:flex-start}.reminder-leaf{font-size:25px}.reminder-banner b{font-size:14px}.reminder-banner p{font-size:11px}.reminder-banner>strong{display:none}
  .mobile-bottom{position:fixed;z-index:40;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 6px max(8px,env(safe-area-inset-bottom));background:#063a2b;box-shadow:0 -5px 18px #092e241c}
- .mobile-bottom button{background:transparent;color:#e8f5ee;border-radius:11px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;line-height:1.1}.mobile-bottom button span{font-size:22px;line-height:1.1}.mobile-bottom button.active{background:#28734e;color:#fff}
- .mobile-more-panel{position:fixed;display:none;z-index:39;right:10px;bottom:75px;width:min(280px,calc(100vw - 20px));padding:8px;background:#fff;border:1px solid #dce8e2;border-radius:14px;box-shadow:0 8px 30px #092e2430}.mobile-more-panel.open{display:grid;gap:4px}.mobile-more-panel button{display:flex;align-items:center;gap:12px;text-align:left;background:#f2f8f5;padding:12px;color:#123d2e}
+ .mobile-bottom button{background:transparent;color:#e8f5ee;border-radius:11px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;line-height:1.1}.mobile-bottom button span{width:30px;height:30px;display:flex;align-items:center;justify-content:center;line-height:1.1}.mobile-bottom button span svg{width:27px;height:27px;display:block;stroke:currentColor}.mobile-bottom button.active{background:#28734e;color:#fff}
+ .mobile-more-panel{position:fixed;display:none;z-index:39;right:10px;bottom:75px;width:min(280px,calc(100vw - 20px));padding:8px;background:#fff;border:1px solid #dce8e2;border-radius:14px;box-shadow:0 8px 30px #092e2430}.mobile-more-panel.open{display:grid;gap:4px}.mobile-more-panel button{display:flex;align-items:center;gap:12px;text-align:left;background:#f2f8f5;padding:12px;color:#123d2e}.mobile-more-panel .nav-ico{color:#08734a}.mobile-more-panel .nav-ico svg{width:24px;height:24px}.more-grid-icon svg{width:27px;height:27px;display:block}
  .page-content>.card{margin:0 0 14px;padding:16px}
 }
 @media(max-width:420px){.hero-copy{max-width:100%}.hero-landscape{opacity:.22}.hero-stats{margin-top:16px}.hero-stats>div{min-width:88px}.app-header .date-pill{display:none}}

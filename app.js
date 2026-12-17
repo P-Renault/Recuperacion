@@ -43,15 +43,28 @@ meds=R("meds",oldMeds||[]),medLogs=R("medLogs",[]),habits=R("habits",[{id:crypto
 {id:crypto.randomUUID(),t:"5. Emergencia inmediata",c:"Si existe peligro inmediato, no quedarse solo y contactar al servicio de emergencias de la localidad."}]);
 let reminder=localStorage.getItem(K+"reminder")||"21:00";routine=routine.map(r=>({id:r.id,start:r.start||r.time||"08:00",end:r.end||r.time||"09:00",title:r.title||"",notes:r.notes||""}));
 const mood=d=>moods.find(x=>x.date===d)||{date:d}, done=m=>["sleep","exercise","racing","anguish","irritability","elevated","low","menstrual","psychosis","substances","notes"].some(k=>m[k]);
-const menuItems=[["home","⌂","Resumen de hoy"],["mood","▤","Carta del ánimo"],["habits","✓","Hábitos"],["routine","▦","Horario"],["commitments","◎","Compromisos"],["risk","♧","Pensamientos y riesgos"],["emergency","＋","Kit de emergencia"],["analysis","▥","Carta de ánimo mensual"]];
-function nav(){return menuItems.map(([id,ico,label])=>`<button class="side-link ${tab===id?"active":""}" data-tab="${id}"><span class="nav-ico">${ico}</span><span>${label}</span></button>`).join("")}
+// Iconografía lineal restaurada según la tercera referencia visual.
+const navIcons={
+ home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ mood:'<path d="M4 20V12M10 20V8M16 20V4M22 20V2"/>',
+ habits:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>',
+ routine:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+ commitments:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m14.8 9.2 5-5"/>',
+ risk:'<path d="M12 3a4 4 0 0 0-7 3 4 4 0 0 0 0 8 4 4 0 0 0 7 3zM12 3a4 4 0 0 1 7 3 4 4 0 0 1 0 8 4 4 0 0 1-7 3M12 3v18"/>',
+ emergency:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M12 10v8M8 14h8"/>',
+ analysis:'<path d="M4 20V4M4 20h17M8 16v-5h3v5M14 16V7h3v9M20 16V3"/>',
+ more:'<circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="18" r="2.4"/>'
+};
+function navIcon(id){return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${navIcons[id]||navIcons.home}</g></svg>`}
+const menuItems=[["home","home","Resumen de hoy"],["mood","mood","Carta del ánimo"],["habits","habits","Hábitos"],["routine","routine","Horario"],["commitments","commitments","Compromisos"],["risk","risk","Pensamientos y riesgos"],["emergency","emergency","Kit de emergencia"],["analysis","analysis","Carta de ánimo mensual"]];
+function nav(){return menuItems.map(([id,ico,label])=>`<button class="side-link ${tab===id?"active":""}" data-tab="${id}"><span class="nav-ico">${navIcon(ico)}</span><span>${label}</span></button>`).join("")}
 function shell(c){
  const date=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  document.getElementById("app").innerHTML=`<div class="app-layout">
  <aside class="sidebar"><div class="brand"><span class="brand-mark">✦</span><span>Recuperación y<br>Rutina Personal</span></div><nav class="side-nav">${nav()}</nav><div class="sidebar-quote">Disciplina hoy,<br>bienestar mañana.</div><button class="sidebar-logout" data-act="logoutSB">↪ Cerrar sesión</button></aside>
  <div class="workspace"><header class="app-header"><div><small>RECUPERACIÓN Y RUTINA PERSONAL</small><h1>${tab==="home"?"Hola, Patricio 👋":menuItems.find(x=>x[0]===tab)?.[2]||"Mi espacio"}</h1><p>${tab==="home"?"Seguimos avanzando en tu proceso.":"Un día a la vez. Cada registro cuenta."}</p></div><div class="header-tools"><span class="date-pill">▦ &nbsp;${date}</span><button class="profile-button" data-act="logoutSB" aria-label="Cerrar sesión">●</button></div></header><main class="page-content">${c}</main></div>
- <nav class="mobile-bottom"><button data-tab="home" class="${tab==="home"?"active":""}"><span>⌂</span>Inicio</button><button data-tab="mood" class="${tab==="mood"?"active":""}"><span>▤</span>Ánimo</button><button data-tab="habits" class="${tab==="habits"?"active":""}"><span>✓</span>Hábitos</button><button data-tab="routine" class="${tab==="routine"?"active":""}"><span>▦</span>Horario</button><button data-more="1"><span>•••</span>Más</button></nav>
- <div class="mobile-more-panel" id="mobileMore">${menuItems.slice(4).map(([id,ico,label])=>`<button data-tab="${id}"><span>${ico}</span>${label}</button>`).join("")}</div>
+ <nav class="mobile-bottom" aria-label="Navegación principal"><button data-tab="home" class="${tab==="home"?"active":""}"><span>${navIcon("home")}</span>Inicio</button><button data-tab="mood" class="${tab==="mood"?"active":""}"><span>${navIcon("mood")}</span>Ánimo</button><button data-tab="habits" class="${tab==="habits"?"active":""}"><span>${navIcon("habits")}</span>Hábitos</button><button data-tab="routine" class="${tab==="routine"?"active":""}"><span>${navIcon("routine")}</span>Horario</button><button data-more="1"><span class="more-grid-icon">${navIcon("more")}</span>Más</button></nav>
+ <div class="mobile-more-panel" id="mobileMore">${menuItems.slice(4).map(([id,ico,label])=>`<button data-tab="${id}"><span class="nav-ico">${navIcon(ico)}</span>${label}</button>`).join("")}</div>
  </div>`;
  document.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;W("tab",tab);render()});
  document.querySelector("[data-more]")?.addEventListener("click",()=>document.getElementById("mobileMore")?.classList.toggle("open"));
