@@ -21,18 +21,50 @@ async function logoutSB(){if(sb)await sb.auth.signOut();sbUser=null;render()}
 async function upsertTable(table,rows){if(!sbUser||!rows.length)return;const {error}=await sb.from(table).upsert(rows,{onConflict:"id"});if(error)throw error}
 async function upsertHabitDaily(rows){
  if(!sbUser||!rows.length)return;
- // La tabla impone unicidad por hábito y fecha; deduplicar antes del upsert.
+ // Normaliza y deduplica localmente por la clave real de la tabla.
  const unique=new Map();
- rows.forEach(row=>unique.set(`${row.habit_id}::${row.entry_date}`,row));
- const payload=[...unique.values()];
- const {error}=await sb.from("habit_daily").upsert(payload,{onConflict:"habit_id,entry_date"});
- if(error)throw error;
+ rows.forEach(row=>{
+  const normalized={...row,entry_date:row.entry_date||D()};
+  unique.set(`${normalized.habit_id}::${normalized.entry_date}`,normalized);
+ });
+ // Evita depender del onConflict de PostgREST: busca la fila y la actualiza
+ // por su id; solo inserta cuando todavía no existe.
+ for(const row of unique.values()){
+  const {id:incomingId,...values}=row;
+  const {data:existing,error:lookupError}=await sb
+   .from("habit_daily")
+   .select("id")
+   .eq("habit_id",row.habit_id)
+   .eq("entry_date",row.entry_date)
+   .maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing?.id){
+   const {error:updateError}=await sb.from("habit_daily").update(values).eq("id",existing.id);
+   if(updateError)throw updateError;
+  }else{
+   const {error:insertError}=await sb.from("habit_daily").insert(row);
+   if(insertError){
+    // Si otra sincronización insertó la misma clave simultáneamente,
+    // recupera la fila ganadora y actualízala en vez de duplicarla.
+    if(insertError.code==="23505"){
+     const {data:conflict,error:retryLookupError}=await sb
+      .from("habit_daily").select("id")
+      .eq("habit_id",row.habit_id)
+      .eq("entry_date",row.entry_date).maybeSingle();
+     if(retryLookupError)throw retryLookupError;
+     if(!conflict?.id)throw insertError;
+     const {error:retryUpdateError}=await sb.from("habit_daily").update(values).eq("id",conflict.id);
+     if(retryUpdateError)throw retryUpdateError;
+    }else throw insertError;
+   }
+  }
+ }
 }
 async function pushSB(silent=false){if(cloudBusy)return; if(!sbUser)return alert("Inicia sesión primero.");cloudBusy=true;try{await upsertTable("mood_entries",moods.map(m=>({id:m.id||crypto.randomUUID(),user_id:sbUser.id,entry_date:m.date,sleep_hours:m.sleep,exercise_minutes:Number(m.exercise)||0,accelerated_thoughts:m.racing,anxiety:m.anguish,irritability:m.irritability,elevated_mood:m.elevated,stable_mood:m.stable||"",low_mood:m.low,menstrual_period:m.menstrual,psychosis:m.psychosis,alcohol_marijuana:m.substances,medications:m.medications,thoughts:m.notes,triggers:m.triggers||"",healthy_action:m.healthy_action||"",consumption_status:m.consumption_status||""})));
 await upsertTable("mood_medications",meds.map(m=>({id:m.id,user_id:sbUser.id,medication_name:m.name,name:m.name,daily_dose:m.dose,dose:m.dose,daily_quantity:Number(m.quantity??1),quantity:String(m.quantity??1),active:true})));
 await upsertTable("mood_medication_logs",medLogs.map(l=>({id:l.id||crypto.randomUUID(),user_id:sbUser.id,medication_id:l.medId,entry_date:l.date,taken:!!l.taken,quantity_taken:Number(l.doses)||0})));
 await upsertTable("habits",habits.map(h=>({id:h.id,user_id:sbUser.id,name:h.name,description:h.description||"",target_value:Number(h.target)||0,unit:h.unit,active:true})));
-await upsertHabitDaily(hlogs.map(l=>({id:l.id||crypto.randomUUID(),user_id:sbUser.id,habit_id:l.hid,entry_date:l.date||l.entry_date||l.log_date||D(),value:Number(l.value)||0,completed:!!l.done,detail:l.notes||l.detail||""})));
+await upsertHabitDaily(hlogs.map(l=>({user_id:sbUser.id,habit_id:l.hid,entry_date:l.date||l.entry_date||l.log_date||D(),value:Number(l.value)||0,completed:!!l.done,detail:l.notes||l.detail||""})));
 await upsertTable("daily_routines",routine.map(r=>({id:r.id,user_id:sbUser.id,activity_date:r.date||null,start_time:r.start,end_time:r.end,title:r.title,notes:r.notes,active:true})));
 await upsertTable("personal_commitments",commit.map(c=>({id:c.id,user_id:sbUser.id,title:c.title,description:c.notes||"",commitment_date:c.date,commitment_time:c.time||null,type:c.category||"Personal",completed:!!c.done,priority:c.priority||"media",notes:c.location?"Lugar: "+c.location:""})));
 await upsertTable("daily_risk_logs",risks.map(r=>({id:r.id,user_id:sbUser.id,entry_date:r.date,thought:r.thought,situation:r.situation,trigger:r.trigger,emotion:r.emotion||"",craving_level:Number(r.intensity)||0,action_taken:r.response,result:r.consumption,consumed:r.consumption==="Tuve consumo",notes:r.immediate?"Riesgo inmediato":""})));
